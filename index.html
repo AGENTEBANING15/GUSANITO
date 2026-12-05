@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#3f7d2a">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>El Gusanito Viajero</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: cálido, tranquilo, de aventura suave — para una señora de 69 años
+   IDEA: un mapa de islas con un camino de niveles; al final de cada isla, atrapar a un animal
+   PICTURE: la isla en el mar ocupa la primera pantalla; en el juego, el tablero de pasto
+   COLOUR and TYPE: mar turquesa, pasto verde, arena, manzana roja; Nunito redonda y grande
+   LAYOUT: título, mapa grande, botón grande; juego: progreso, tablero, flechas enormes */
+:root{color-scheme:light dark;--bg:light-dark(#f6efe0,#1b2418);--ink:light-dark(#2b2a1f,#f3eedf);--card:light-dark(#fffaf0,#263222);--btn:light-dark(#3f7d2a,#5ea543)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:var(--bg);color:var(--ink);font:18px/1.4 Nunito,system-ui,sans-serif;overflow-x:clip;user-select:none;-webkit-user-select:none}
+button{font:inherit;cursor:pointer;border:0}
+button:focus-visible{outline:4px solid #f3a64f;outline-offset:3px}
+.wrap{max-width:560px;margin:0 auto;padding:14px 14px 28px}
+h1{font-size:30px;font-weight:900;margin:2px 0 10px;text-align:center;line-height:1.05}
+.big{background:#f3a64f;color:#2b1a05;font-size:26px;font-weight:900;padding:14px 36px;border-radius:999px;box-shadow:0 5px 0 #b86f1c;min-height:64px}
+.big:active{transform:translateY(3px);box-shadow:0 2px 0 #b86f1c}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.inav{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.inav h2{flex:1;margin:0;text-align:center;font-size:28px;font-weight:900;line-height:1.1}
+.inav small{display:block;font-size:17px;font-weight:600;opacity:.8}
+.inav button{width:56px;height:56px;border-radius:50%;background:var(--card);color:var(--ink);font-size:26px;font-weight:900;box-shadow:0 3px 0 rgba(0,0,0,.15)}
+.inav button:disabled{opacity:.25;cursor:default}
+.map{border-radius:24px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.map svg{display:block;width:100%;height:auto}
+.st{cursor:pointer}
+.pulse{animation:pl 1.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes pl{50%{transform:scale(1.12)}}
+.mapfoot{text-align:center;margin-top:16px}
+.mapfoot p{margin:0 0 12px;font-size:19px}
+.opts{margin-top:22px;background:var(--card);border-radius:20px;padding:14px;text-align:center;font-size:18px;font-weight:800}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}
+.opts button{background:var(--bg);color:var(--ink);font-size:18px;font-weight:800;padding:12px 8px;border-radius:16px;min-height:60px;border:3px solid transparent}
+.opts button.on{border-color:var(--btn);background:light-dark(#e3f1d8,#2f4a25)}
+.opts .mus{width:100%}
+</style>
+
+<style>
+.home h1{font-size:36px;margin:10px 0 18px}
+.modes{display:grid;gap:14px}
+.mode{display:flex;align-items:center;gap:14px;text-align:start;background:var(--card);color:var(--ink);border-radius:24px;padding:18px;min-height:110px;box-shadow:0 5px 0 rgba(0,0,0,.12);border:3px solid transparent}
+.mode:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.12)}
+.mode .ic{font-size:52px;line-height:1;flex:none}
+.mode b{display:block;font-size:26px;font-weight:900;line-height:1.1}
+.mode span{font-size:18px;font-weight:600;opacity:.85}
+.mode.adv{border-color:#7cc35a}.mode.fast{border-color:#f3a64f}
+.homeBack{background:var(--card);color:var(--ink);border-radius:16px;padding:0 16px;font-size:18px;font-weight:800;min-height:52px;margin-bottom:6px}
+</style>
+<div class="wrap home" id="homeView">
+  <h1>El Gusanito Viajero 🍎</h1>
+  <div class="modes">
+    <button class="mode adv" id="goAdv"><span class="ic">🗺️</span><span><b>Modo aventura</b><span id="advInfo">Recorra 10 islas y atrape a los animales</span></span></button>
+    <button class="mode fast" id="goFast"><span class="ic">⚡</span><span><b>Modo rápido</b><span id="fastInfo">¿Hasta cuántas manzanas llega? Récord: 0</span></span></button>
+  </div>
+  <div class="opts">
+    <span>Cómo mover al gusanito:</span>
+    <div class="row" id="ctrlOpt">
+      <button data-c="pad">⬆️ Con flechas</button>
+      <button data-c="swipe">👆 Deslizando el dedo</button>
+    </div>
+    <button class="mus" id="musBtn">🎵 Música: Sí</button>
+  </div>
+
+</div>
+
+<div class="wrap" id="mapView" hidden>
+  <button class="homeBack" id="mapHome">◀ Inicio</button>
+  <div class="inav">
+    <button id="prevI" aria-label="Isla anterior">◀</button>
+    <h2 id="iName">Isla Verde<small>Isla 1 de 3</small></h2>
+    <button id="nextI" aria-label="Isla siguiente">▶</button>
+  </div>
+  <div class="map"><svg id="mapSvg" viewBox="0 0 360 440" role="img" aria-label="Mapa de la isla con el camino de niveles"></svg></div>
+  <div class="mapfoot">
+    <p id="mapMsg">Toque el círculo que brilla para jugar.</p>
+    <button class="big" id="playCur">Jugar</button>
+  </div>
+</div>
+
+<style>
+.top{display:flex;gap:10px;margin-bottom:10px;align-items:stretch}
+.top>div{flex:1;background:var(--card);border-radius:18px;padding:8px 12px;text-align:center;box-shadow:0 2px 0 rgba(0,0,0,.08)}
+.top b{display:block;font-size:24px;line-height:1.15;font-weight:900}
+.top span{font-size:17px}
+.back{background:var(--card);color:var(--ink);border-radius:18px;padding:0 14px;font-size:17px;font-weight:800;min-height:56px;box-shadow:0 2px 0 rgba(0,0,0,.08)}
+.prog{display:flex;justify-content:center;gap:6px;margin-top:6px;flex-wrap:wrap;font-size:22px;line-height:1}
+.prog i{width:20px;height:20px;border-radius:50%;background:rgba(0,0,0,.12)}
+.prog i.on{background:#d8332f}
+.prog em{font-style:normal;opacity:.3}.prog em.on{opacity:1}
+.board{position:relative;aspect-ratio:1;border-radius:22px;overflow:hidden;box-shadow:0 6px 0 #4e8a35,0 10px 24px rgba(0,0,0,.18);touch-action:none}
+.board canvas{position:absolute;inset:0;width:100%;height:100%}
+.msg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(30,50,20,.7);color:#fff;text-align:center;padding:18px}
+.msg h2{margin:0;font-size:32px;font-weight:900;line-height:1.1}
+.msg p{margin:0;font-size:20px;max-width:24ch}
+.msg .em{font-size:56px;line-height:1}
+.small{background:transparent;color:#fff;font-size:18px;text-decoration:underline;min-height:44px}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:360px;margin:20px auto 0}
+.pad button{background:var(--btn);color:#fff;font-size:44px;font-weight:900;border-radius:22px;min-height:84px;box-shadow:0 5px 0 #2a5a1a}
+.pad button:active{transform:translateY(3px);box-shadow:0 2px 0 #2a5a1a}
+.pad .u{grid-column:2;grid-row:1}.pad .l{grid-column:1;grid-row:2}.pad .r{grid-column:3;grid-row:2}.pad .d{grid-column:2;grid-row:3}
+.pad .p{grid-column:2;grid-row:2;background:var(--card);color:var(--ink);font-size:20px;box-shadow:0 5px 0 rgba(0,0,0,.15)}
+.pbig{display:block;width:100%;max-width:360px;margin:20px auto 0;background:var(--card);color:var(--ink);font-size:24px;font-weight:900;border-radius:22px;min-height:72px;box-shadow:0 5px 0 rgba(0,0,0,.15)}
+.tip{text-align:center;font-size:17px;opacity:.8;margin-top:18px}
+</style>
+<div class="wrap" id="gameView" hidden>
+  <div class="top">
+    <button class="back" id="toMap">◀ Mapa</button>
+    <div><b id="gTitle">Nivel 1</b><span id="gNeed">Coma 4 manzanas</span><div class="prog" id="prog"></div></div>
+    <button class="back" id="musG" aria-label="Música">🔊</button>
+  </div>
+  <div class="board" id="board">
+    <canvas id="cv"></canvas>
+    <div class="msg" id="msg">
+      <div class="em" id="mEm"></div>
+      <h2 id="mt"></h2>
+      <p id="mp"></p>
+      <button class="big" id="go">Empezar</button>
+      <button class="small" id="alt">Volver al mapa</button>
+    </div>
+  </div>
+  <div class="pad">
+    <button class="u" data-d="0,-1" aria-label="Arriba">▲</button>
+    <button class="l" data-d="-1,0" aria-label="Izquierda">◀</button>
+    <button class="p" id="pause">Pausa</button>
+    <button class="r" data-d="1,0" aria-label="Derecha">▶</button>
+    <button class="d" data-d="0,1" aria-label="Abajo">▼</button>
+  </div>
+  <button class="pbig" id="pause2">⏸ Pausa</button>
+  <p class="tip" id="tip"></p>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const ISL=[
+ {n:'Isla Verde',sea:'#4fb3d9',land:'#8fd16a',land2:'#76bd55',g:['#7cc35a','#6db54d'],boss:'🐸',bn:'el sapito',tree:'#2f7d32'},
+ {n:'Isla del Sol',sea:'#2f9fc4',land:'#e3c65b',land2:'#cfae45',g:['#b5c75a','#a6b94d'],boss:'🐔',bn:'la gallina',tree:'#4c8a2a'},
+ {n:'Isla de las Flores',sea:'#55b8d6',land:'#a9d98a',land2:'#e9a6c4',g:['#93cf72','#85c265'],boss:'🐰',bn:'el conejito',tree:'#d9679a'},
+ {n:'Isla del Bosque',sea:'#3a9bb8',land:'#5f9e4a',land2:'#4c8a3a',g:['#6aa652','#5e9947'],boss:'🐿️',bn:'la ardilla',tree:'#2c5e23'},
+ {n:'Isla de los Cocos',sea:'#22b3c4',land:'#efd9a0',land2:'#9bcf6a',g:['#a8cf6a','#9bc25e'],boss:'🐒',bn:'el monito',tree:'#3e8a2a'},
+ {n:'Isla del Río',sea:'#3f8fd0',land:'#8cc96b',land2:'#6fb0de',g:['#82c06a','#75b35e'],boss:'🦆',bn:'el patito',tree:'#2f7a3a'},
+ {n:'Isla de las Frutas',sea:'#2fa8b8',land:'#b7d65a',land2:'#f0a04b',g:['#a3c95a','#96bc4e'],boss:'🦜',bn:'el loro',tree:'#d1483a'},
+ {n:'Isla del Desierto',sea:'#3d9fc0',land:'#e8c27a',land2:'#d4a85e',g:['#d9bf7a','#ccb26d'],boss:'🦎',bn:'la lagartija',tree:'#6f8f3a'},
+ {n:'Isla del Volcán',sea:'#2e7fa8',land:'#a07a5a',land2:'#6b4f3a',g:['#b39a7a','#a68d6d'],boss:'🦊',bn:'el zorrito',tree:'#d86a2a'},
+ {n:'Isla Nevada',sea:'#4a7fb5',land:'#eef4f7',land2:'#d3e2ea',g:['#bcd6de','#adc9d2'],boss:'🐧',bn:'el pingüino',tree:'#2e6b52'}
+];
+const PER=5; // 4 niveles + el animal
+const STOPS=[[80,370],[210,345],[285,262],[150,215],[205,110]];
+const TOTAL=ISL.length*PER;
+let unlocked=0,viewI=0;
+try{unlocked=Math.min(+localStorage.getItem('gv_un')||0,TOTAL);}catch(e){}
+viewI=Math.min(Math.floor(unlocked/PER),ISL.length-1);
+const save=()=>{try{localStorage.setItem('gv_un',unlocked)}catch(e){}};
+
+// ---------- MAPA ----------
+function drawMap(){
+  const I=ISL[viewI],svg=$('mapSvg');
+  $('iName').innerHTML=I.n+'<small>Isla '+(viewI+1)+' de '+ISL.length+'</small>';
+  $('prevI').disabled=viewI===0;
+  $('nextI').disabled=viewI>=ISL.length-1||unlocked<(viewI+1)*PER;
+  let s='<rect width="360" height="440" fill="'+I.sea+'"/>';
+  for(let i=0;i<14;i++){const x=(i*73)%340+10,y=(i*131)%420+10;s+='<path d="M'+x+' '+y+' q6 -5 12 0 q6 5 12 0" stroke="#fff" stroke-opacity=".45" stroke-width="2.5" fill="none" stroke-linecap="round"/>'}
+  s+='<path d="M40 380 C10 300 40 170 110 110 C170 50 270 50 315 110 C355 170 345 260 320 330 C295 410 150 435 40 380Z" fill="#f2dc9b"/>';
+  s+='<path d="M58 368 C32 300 60 180 120 125 C175 72 262 72 300 122 C335 175 328 255 305 320 C282 392 155 412 58 368Z" fill="'+I.land+'"/>';
+  s+='<path d="M120 125 C175 72 262 72 300 122 C270 105 200 95 150 130Z" fill="'+I.land2+'"/>';
+  // árboles / montaña
+  const trees=[[60,250],[300,180],[110,300],[260,380],[95,160],[300,330]];
+  for(const[x,y]of trees){s+='<ellipse cx="'+x+'" cy="'+(y+14)+'" rx="14" ry="4" fill="#000" opacity=".15"/><rect x="'+(x-3)+'" y="'+y+'" width="6" height="14" rx="2" fill="#7a5230"/><circle cx="'+x+'" cy="'+(y-4)+'" r="14" fill="'+I.tree+'"/><circle cx="'+(x-5)+'" cy="'+(y-9)+'" r="5" fill="#fff" opacity=".18"/>'}
+  // camino
+  const d='M'+STOPS.map(p=>p.join(' ')).join(' L');
+  s+='<path d="'+d+'" stroke="#8a6a3d" stroke-width="16" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".35"/>';
+  s+='<path d="'+d+'" stroke="#fff" stroke-width="5" fill="none" stroke-dasharray="2 12" stroke-linecap="round"/>';
+  STOPS.forEach(([x,y],j)=>{
+    const id=viewI*PER+j,boss=j===PER-1,done=id<unlocked,cur=id===unlocked,lock=id>unlocked,r=boss?34:27;
+    const fill=done?'#f4c542':cur?'#f3a64f':'#b9b2a4';
+    s+='<g class="st" data-id="'+id+'" role="button" aria-label="'+(boss?'Atrapar a '+ISL[viewI].bn:'Nivel '+(j+1))+'">';
+    s+='<ellipse cx="'+x+'" cy="'+(y+r*.8)+'" rx="'+r+'" ry="7" fill="#000" opacity=".2"/>';
+    s+='<g'+(cur?' class="pulse"':'')+'><circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+fill+'" stroke="#fff" stroke-width="5"/>';
+    if(boss)s+='<text x="'+x+'" y="'+(y+2)+'" font-size="36" text-anchor="middle" dominant-baseline="middle"'+(lock?' opacity=".45"':'')+'>'+ISL[viewI].boss+'</text>';
+    else s+='<text x="'+x+'" y="'+(y+1)+'" font-size="26" font-weight="900" fill="'+(lock?'#6d675c':'#2b1a05')+'" text-anchor="middle" dominant-baseline="middle" font-family="Nunito,sans-serif">'+(done?'✓':j+1)+'</text>';
+    s+='</g>';
+    if(cur){s+='<g transform="translate('+(x-(boss?50:44))+','+(y-38)+')"><circle cx="0" cy="10" r="8" fill="#f3a64f"/><circle cx="9" cy="5" r="8" fill="#d97b2b"/><circle cx="19" cy="0" r="10" fill="#d97b2b"/><circle cx="16" cy="-2" r="3" fill="#fff"/><circle cx="23" cy="-2" r="3" fill="#fff"/><circle cx="17" cy="-2" r="1.5" fill="#222"/><circle cx="24" cy="-2" r="1.5" fill="#222"/></g>'}
+    s+='</g>';
+  });
+  svg.innerHTML=s;
+  svg.querySelectorAll('.st').forEach(g=>g.onclick=()=>{const id=+g.dataset.id;if(id<=unlocked)openStage(id);else $('mapMsg').textContent='Ese nivel todavía está cerrado. Primero pase los anteriores.'});
+  const allDone=unlocked>=TOTAL,curI=Math.floor(unlocked/PER);
+  if(allDone){$('mapMsg').textContent='¡Recorrió las '+ISL.length+' islas! Puede volver a jugar cualquier nivel.';$('playCur').textContent='Jugar de nuevo'}
+  else if(curI!==viewI){$('mapMsg').textContent=curI>viewI?'¡Esta isla ya la ganó! Toque cualquier nivel para repetirlo.':'Esta isla aún está cerrada.';$('playCur').textContent='Ir a mi nivel'}
+  else{const j=unlocked%PER;$('mapMsg').textContent=j===PER-1?'¡Llegó al final! Atrape a '+ISL[viewI].bn+' para ganar la isla.':'Toque el círculo que brilla para jugar.';$('playCur').textContent=j===PER-1?'Atrapar a '+ISL[viewI].bn:'Jugar nivel '+(j+1)}
+}
+$('prevI').onclick=()=>{if(viewI>0){viewI--;drawMap()}};
+$('nextI').onclick=()=>{if(viewI<ISL.length-1&&unlocked>=(viewI+1)*PER){viewI++;drawMap()}};
+$('playCur').onclick=()=>{if(unlocked>=TOTAL)return openStage(viewI*PER);const ci=Math.floor(unlocked/PER);if(ci!==viewI){viewI=ci;drawMap()}else openStage(unlocked)};
+
+// ---------- JUEGO ----------
+const N=10,cv=$('cv'),cx=cv.getContext('2d'),board=$('board');
+let quick=false,qBest=0;try{qBest=+localStorage.getItem('gv_qbest')||0}catch(e){}
+let st,cfg,snake,dir,next,apple,rocks,animal,got,tick,timer=null,playing=false,paused=false,mode='';
+function conf(id){
+  const k=Math.floor(id/PER),j=id%PER,boss=j===PER-1;
+  return boss?{k,j,boss,v:Math.max(260,480-k*22),a:3,r:Math.min(k,6),every:k<2?3:2}
+             :{k,j,boss,v:Math.max(230,500-k*25-j*12),a:4+j+Math.floor(k/2),r:k===0?0:Math.min(1+Math.floor(k/2)+j,8)};
+}
+function openStage(id){
+  quick=false;$('toMap').textContent='◀ Mapa';
+  st=id;cfg=conf(id);const I=ISL[cfg.k];
+  $('mapView').hidden=true;$('gameView').hidden=false;
+  setup();size();
+  if(cfg.boss)show(I.boss,'¡A atrapar a '+I.bn+'!','Se está comiendo las manzanas de la isla. Alcáncelo con el gusanito '+cfg.a+' veces.','Empezar','Volver al mapa');
+  else show('🍎',I.n+' · Nivel '+(cfg.j+1),'Coma '+cfg.a+' manzanas.'+(cfg.r?' Cuidado con las piedritas.':''),'Empezar','Volver al mapa');
+  mode='intro';
+}
+function toMap(){clearInterval(timer);playing=false;paused=false;$('gameView').hidden=true;if(quick)return goHome();$('homeView').hidden=true;$('mapView').hidden=false;drawMap();window.scrollTo(0,0)}
+function goHome(){clearInterval(timer);playing=false;paused=false;$('gameView').hidden=true;$('mapView').hidden=true;$('homeView').hidden=false;
+  $('fastInfo').textContent='¿Hasta cuántas manzanas llega? Récord: '+qBest;
+  $('advInfo').textContent=unlocked>=TOTAL?'¡Ya recorrió las '+ISL.length+' islas!':'Va en la '+ISL[Math.floor(unlocked/PER)].n+' ('+(Math.floor(unlocked/PER)+1)+' de '+ISL.length+')';window.scrollTo(0,0)}
+function openQuick(){
+  quick=true;$('toMap').textContent='◀ Inicio';
+  cfg={k:0,j:0,boss:false,quick:true,v:460,a:0,r:0};
+  $('homeView').hidden=true;$('mapView').hidden=true;$('gameView').hidden=false;
+  setup();size();mode='intro';
+  show('⚡','Modo rápido','Coma todas las manzanas que pueda. Cada 5 manzanas va un poquito más rápido. Su récord: '+qBest+'.','Empezar','Volver al inicio');
+}
+$('goAdv').onclick=()=>{$('homeView').hidden=true;$('mapView').hidden=false;drawMap();window.scrollTo(0,0)};
+$('goFast').onclick=openQuick;
+$('mapHome').onclick=goHome;
+$('toMap').onclick=toMap;
+
+const occ=(x,y)=>snake.some(s=>s.x===x&&s.y===y)||rocks.some(s=>s.x===x&&s.y===y)||(apple&&apple.x===x&&apple.y===y)||(animal&&animal.x===x&&animal.y===y);
+function rndFree(){let x,y,t=0;do{x=Math.floor(Math.random()*N);y=Math.floor(Math.random()*N)}while((occ(x,y)||Math.abs(y-5)<2&&x<7)&&t++<500);return{x,y}}
+function setup(){
+  snake=[{x:3,y:5},{x:2,y:5},{x:1,y:5}];dir={x:1,y:0};next=dir;got=0;tick=0;apple=null;animal=null;rocks=[];
+  let t=0;while(rocks.length<cfg.r&&t++<500){const x=1+Math.floor(Math.random()*(N-2)),y=1+Math.floor(Math.random()*(N-2));if(Math.abs(y-5)<2)continue;if(!occ(x,y))rocks.push({x,y})}
+  if(cfg.boss)animal=rndFree();else apple=rndFree();
+  ui();
+}
+function ui(){
+  const I=ISL[cfg.k];
+  if(cfg.quick){$('gTitle').textContent='🍎 '+got;$('gNeed').textContent='Récord: '+Math.max(qBest,got);$('prog').innerHTML='';return}
+  $('gTitle').textContent=cfg.boss?'¡Atrape a '+I.bn+'!':I.n+' · Nivel '+(cfg.j+1);
+  $('gNeed').textContent=cfg.boss?'Alcáncelo '+cfg.a+' veces':'Coma '+cfg.a+' manzanas';
+  $('prog').innerHTML=Array.from({length:cfg.a},(_,i)=>cfg.boss?'<em class="'+(i<got?'on':'')+'">'+I.boss+'</em>':'<i class="'+(i<got?'on':'')+'"></i>').join('');
+}
+function size(){const r=board.getBoundingClientRect(),d=devicePixelRatio||1;if(!r.width)return;cv.width=r.width*d;cv.height=r.height*d;draw()}
+const ro=new ResizeObserver(size);ro.observe(board);
+
+function draw(){
+  if(!cfg||!cv.width)return;
+  const c=cv.width/N,g=ISL[cfg.k].g;
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){cx.fillStyle=g[(x+y)%2];cx.fillRect(x*c,y*c,c+1,c+1)}
+  for(const r of rocks){const px=r.x*c+c/2,py=r.y*c+c/2;
+    cx.fillStyle='rgba(0,0,0,.2)';cx.beginPath();cx.ellipse(px,py+c*.3,c*.4,c*.12,0,0,7);cx.fill();
+    cx.fillStyle='#8a8378';cx.beginPath();cx.ellipse(px,py,c*.44,c*.36,0,0,7);cx.fill();
+    cx.fillStyle='#a9a296';cx.beginPath();cx.ellipse(px-c*.1,py-c*.1,c*.22,c*.14,0,0,7);cx.fill()}
+  if(apple){const ax=apple.x*c+c/2,ay=apple.y*c+c/2+c*.04;
+    cx.fillStyle='rgba(0,0,0,.18)';cx.beginPath();cx.ellipse(ax,ay+c*.36,c*.32,c*.09,0,0,7);cx.fill();
+    cx.fillStyle='#d8332f';cx.beginPath();cx.arc(ax,ay,c*.38,0,7);cx.fill();
+    cx.fillStyle='rgba(255,255,255,.45)';cx.beginPath();cx.arc(ax-c*.13,ay-c*.13,c*.1,0,7);cx.fill();
+    cx.strokeStyle='#5a3a1a';cx.lineWidth=c*.08;cx.beginPath();cx.moveTo(ax,ay-c*.32);cx.lineTo(ax+c*.04,ay-c*.48);cx.stroke();
+    cx.fillStyle='#3e8f2a';cx.beginPath();cx.ellipse(ax+c*.16,ay-c*.42,c*.13,c*.06,-.5,0,7);cx.fill()}
+  if(animal){const ax=animal.x*c+c/2,ay=animal.y*c+c/2;
+    cx.fillStyle='rgba(255,255,255,.55)';cx.beginPath();cx.arc(ax,ay,c*.62,0,7);cx.fill();
+    cx.font=Math.round(c*.95)+'px serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(ISL[cfg.k].boss,ax,ay+c*.05)}
+  for(let i=snake.length-1;i>=0;i--){const s=snake[i],px=s.x*c+c/2,py=s.y*c+c/2,r=i===0?c*.48:c*.42;
+    cx.fillStyle='rgba(0,0,0,.15)';cx.beginPath();cx.arc(px,py+c*.08,r,0,7);cx.fill();
+    cx.fillStyle=i%2?'#f3a64f':'#d97b2b';cx.beginPath();cx.arc(px,py,r,0,7);cx.fill()}
+  const h=snake[0],hx=h.x*c+c/2,hy=h.y*c+c/2,ox=-dir.y*c*.18,oy=dir.x*c*.18,fx=dir.x*c*.12,fy=dir.y*c*.12;
+  for(const k of[1,-1]){cx.fillStyle='#fff';cx.beginPath();cx.arc(hx+ox*k+fx,hy+oy*k+fy,c*.13,0,7);cx.fill();
+    cx.fillStyle='#222';cx.beginPath();cx.arc(hx+ox*k+fx*1.5,hy+oy*k+fy*1.5,c*.065,0,7);cx.fill()}
+}
+
+const td=(a,b)=>{const d=Math.abs(a-b);return Math.min(d,N-d)};
+function moveAnimal(){
+  const h=snake[0],opts=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>({x:(animal.x+dx+N)%N,y:(animal.y+dy+N)%N})).filter(p=>!occ(p.x,p.y));
+  if(!opts.length)return;
+  let p;
+  if(Math.random()<.6){opts.sort((a,b)=>(td(b.x,h.x)+td(b.y,h.y))-(td(a.x,h.x)+td(a.y,h.y)));p=opts[0]}
+  else p=opts[Math.floor(Math.random()*opts.length)];
+  animal=p;
+}
+function caught(){
+  got++;ui();sfx('catch');if(navigator.vibrate)try{navigator.vibrate([40,40,40])}catch(e){}
+  snake.push({...snake[snake.length-1]});
+  if(got>=cfg.a){draw();return win()}
+  animal=null;animal=rndFree();
+}
+function step(){
+  dir=next;const x=(snake[0].x+dir.x+N)%N,y=(snake[0].y+dir.y+N)%N;
+  const eat=apple&&x===apple.x&&y===apple.y,body=eat?snake:snake.slice(0,-1);
+  if(body.some(s=>s.x===x&&s.y===y)||rocks.some(s=>s.x===x&&s.y===y))return crash();
+  snake.unshift({x,y});
+  if(eat){got++;ui();sfx('eat');if(navigator.vibrate)try{navigator.vibrate(40)}catch(e){}
+    if(cfg.quick){if(got%5===0&&cfg.v>200){cfg.v-=20;run()}}else if(got>=cfg.a){draw();return win()}apple=null;apple=rndFree()}
+  else snake.pop();
+  if(animal){
+    if(animal.x===x&&animal.y===y){caught();if(!playing)return}
+    else if(++tick%cfg.every===0){moveAnimal();if(animal.x===snake[0].x&&animal.y===snake[0].y){caught();if(!playing)return}}
+  }
+  draw();
+}
+function run(){clearInterval(timer);timer=setInterval(step,cfg.v)}
+function show(em,t,p,b,alt){$('mEm').textContent=em;$('mt').textContent=t;$('mp').textContent=p;$('go').textContent=b;$('alt').textContent=alt||'';$('alt').hidden=!alt;$('msg').hidden=false}
+function play(){if(cfg.quick)cfg.v=460;setup();playing=true;paused=false;mode='play';$('pause').textContent='Pausa';$('pause2').textContent='⏸ Pausa';$('msg').hidden=true;draw();run()}
+function crash(){clearInterval(timer);playing=false;mode='retry';sfx('crash');
+  if(cfg.quick){const rec=got>qBest&&got>0;if(rec){qBest=got;try{localStorage.setItem('gv_qbest',qBest)}catch(e){}}
+    cfg.v=460;return show(rec?'🏆':'🍎','¡Llegó a '+got+(got===1?' manzana!':' manzanas!'),rec?'¡Nuevo récord! ¡Excelente!':'Su récord es '+qBest+'. ¡Inténtelo otra vez!','Jugar otra vez','Volver al inicio')}
+  show('😅','¡Uy, chocó!','No se preocupe, inténtelo otra vez con calma. No pierde lo avanzado.','Intentar de nuevo','Volver al mapa')}
+function win(){clearInterval(timer);playing=false;sfx('win');
+  if(st===unlocked){unlocked++;save()}
+  const I=ISL[cfg.k];
+  if(cfg.boss){
+    if(cfg.k===ISL.length-1){mode='map';show('🏆','¡Recorrió las '+ISL.length+' islas!','¡Es usted una campeona! Atrapó a todos los animales.','Ver el mapa','')}
+    else{mode='nextIsland';show('⭐⭐⭐','¡Atrapó a '+I.bn+'!','Ganó la '+I.n+'. Ahora viaja en barquito a la '+ISL[cfg.k+1].n+'.','Ir a la nueva isla','')}
+  }else{
+    mode='next';const nb=cfg.j+1===PER-1;
+    show('⭐','¡Nivel '+(cfg.j+1)+' superado!',nb?'¡Muy bien! Ahora toca atrapar a '+I.bn+'.':['¡Muy bien!','¡Excelente!','¡Bravo!'][cfg.j%3]+' El siguiente va un poquito más rápido.',nb?'Atrapar a '+I.bn:'Siguiente nivel','Volver al mapa')}
+}
+$('go').onclick=()=>{
+  if(paused)return togglePause();
+  if(mode==='next'){openStage(st+1);return}
+  if(mode==='nextIsland'){viewI=cfg.k+1;toMap();return}
+  if(mode==='map'){toMap();return}
+  play();
+};
+$('alt').onclick=toMap;
+function turn(dx,dy){
+  if(!playing)return;
+  if(paused)togglePause();
+  if(dx===-dir.x&&dy===-dir.y)return;
+  next={x:dx,y:dy};
+}
+function togglePause(){
+  if(!playing)return;paused=!paused;
+  if(paused){clearInterval(timer);$('pause').textContent='Seguir';$('pause2').textContent='▶ Seguir';show('☕','En pausa','Descanse un ratito.','Seguir',quick?'Volver al inicio':'Volver al mapa')}
+  else{$('pause').textContent='Pausa';$('pause2').textContent='⏸ Pausa';$('msg').hidden=true;run()}
+}
+$('pause').onclick=togglePause;$('pause2').onclick=togglePause;
+document.querySelectorAll('.pad [data-d]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();const[a,c]=b.dataset.d.split(',').map(Number);turn(a,c)}));
+document.addEventListener('keydown',e=>{
+  if($('gameView').hidden)return;
+  const m={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
+  if(m){e.preventDefault();turn(...m)}else if(e.key===' '||e.key==='Enter'){e.preventDefault();playing?togglePause():$('go').click()}
+});
+let t0=null;
+board.addEventListener('touchstart',e=>{t0=e.touches[0]},{passive:true});
+board.addEventListener('touchmove',e=>{if(!t0||!playing)return;const t=e.touches[0],dx=t.clientX-t0.clientX,dy=t.clientY-t0.clientY;if(Math.max(Math.abs(dx),Math.abs(dy))<22)return;
+  Math.abs(dx)>Math.abs(dy)?turn(Math.sign(dx),0):turn(0,Math.sign(dy));t0={clientX:t.clientX,clientY:t.clientY}},{passive:true});
+board.addEventListener('touchend',()=>{t0=null});
+// ---------- AJUSTES: controles y música ----------
+let ctrl='pad',musOn=true;
+try{ctrl=localStorage.getItem('gv_ctrl')||'pad';musOn=localStorage.getItem('gv_mus')!=='0'}catch(e){}
+function applyCtrl(){
+  document.querySelectorAll('#ctrlOpt button').forEach(b=>b.classList.toggle('on',b.dataset.c===ctrl));
+  document.querySelector('.pad').hidden=ctrl==='swipe';$('pause2').hidden=ctrl!=='swipe';
+  $('tip').innerHTML=(ctrl==='swipe'?'Deslice el dedo sobre el pasto hacia donde quiera que vaya el gusanito.':'También puede deslizar el dedo sobre el pasto.')+'<br>Si choca, repite el mismo nivel; no pierde lo avanzado.';
+  try{localStorage.setItem('gv_ctrl',ctrl)}catch(e){}
+}
+document.querySelectorAll('#ctrlOpt button').forEach(b=>b.onclick=()=>{ctrl=b.dataset.c;applyCtrl();startAudio()});
+applyCtrl();
+
+let ac=null,master=null,musGain=null,mTimer=null,nextT=0,mi=0,bi=0;
+const BEAT=60/112;
+const MEL=[[72,1],[76,1],[79,1],[76,1],[77,1],[81,1],[79,2],[76,1],[74,1],[72,1],[74,1],[76,2],[67,2],
+           [72,1],[76,1],[79,1],[84,1],[83,1],[81,1],[79,2],[77,1],[76,1],[74,1],[76,1],[72,3],[0,1]];
+const BASS=[48,53,48,43,48,43,41,48];
+const hz=m=>440*Math.pow(2,(m-69)/12);
+function tone(f,t,d,type,vol,dest){
+  const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);
+  g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(vol,t+.02);g.gain.exponentialRampToValueAtTime(0.0001,t+d);
+  o.connect(g);g.connect(dest);o.start(t);o.stop(t+d+.05);
+}
+function startAudio(){
+  try{
+    if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;ac=new C();master=ac.createGain();master.connect(ac.destination);musGain=ac.createGain();musGain.connect(master)}
+    if(ac.state==='suspended')ac.resume();
+    musGain.gain.value=musOn?1:0;
+    if(!mTimer){nextT=ac.currentTime+.1;let barT=nextT;mTimer=setInterval(()=>{
+      while(nextT<ac.currentTime+.4){const[n,b]=MEL[mi];if(n)tone(hz(n),nextT,b*BEAT*.9,'triangle',.07,musGain);nextT+=b*BEAT;mi=(mi+1)%MEL.length}
+      while(barT<ac.currentTime+.4){const r=BASS[bi];tone(hz(r),barT,BEAT*1.8,'sine',.09,musGain);tone(hz(r),barT+BEAT*2,BEAT*1.8,'sine',.07,musGain);barT+=BEAT*4;bi=(bi+1)%BASS.length}
+    },100)}
+  }catch(e){}
+}
+function sfx(k){
+  if(!ac||!musOn)return;const t=ac.currentTime;
+  try{
+    if(k==='eat'){tone(880,t,.12,'square',.05,master);tone(1320,t+.08,.15,'square',.05,master)}
+    else if(k==='catch'){[784,988,1175].forEach((f,i)=>tone(f,t+i*.08,.18,'square',.05,master))}
+    else if(k==='crash'){tone(330,t,.25,'sawtooth',.04,master);tone(220,t+.2,.4,'sawtooth',.04,master)}
+    else if(k==='win'){[523,659,784,1047].forEach((f,i)=>tone(f,t+i*.13,i===3?.6:.2,'triangle',.09,master))}
+  }catch(e){}
+}
+function setMus(v){musOn=v;try{localStorage.setItem('gv_mus',v?'1':'0')}catch(e){}
+  $('musBtn').textContent=v?'🎵 Música: Sí':'🔇 Música: No';$('musBtn').classList.toggle('on',v);$('musG').textContent=v?'🔊':'🔇';
+  if(v)startAudio();else if(musGain)musGain.gain.value=0}
+$('musBtn').onclick=()=>setMus(!musOn);
+$('musG').onclick=()=>setMus(!musOn);
+setMus(musOn);
+goHome();
+// la música arranca con el primer toque (los celulares no dejan sonar antes)
+document.addEventListener('pointerdown',()=>{if(musOn)startAudio()},{once:false,passive:true});
+drawMap();
+}
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+</body>
+</html>
