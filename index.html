@@ -48,6 +48,7 @@ h1{font-size:30px;font-weight:900;margin:2px 0 10px;text-align:center;line-heigh
 .opts button{background:var(--bg);color:var(--ink);font-size:18px;font-weight:800;padding:12px 8px;border-radius:16px;min-height:60px;border:3px solid transparent}
 .opts button.on{border-color:var(--btn);background:light-dark(#e3f1d8,#2f4a25)}
 .opts .mus{width:100%}
+.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
 </style>
 
 <style>
@@ -72,6 +73,12 @@ h1{font-size:30px;font-weight:900;margin:2px 0 10px;text-align:center;line-heigh
     <div class="row" id="ctrlOpt">
       <button data-c="pad">⬆️ Con flechas</button>
       <button data-c="swipe">👆 Deslizando el dedo</button>
+    </div>
+    <span>Velocidad del gusanito:</span>
+    <div class="row3" id="spdOpt">
+      <button data-s="lento">🐢 Lento</button>
+      <button data-s="normal">Normal</button>
+      <button data-s="rapido">🐇 Rápido</button>
     </div>
     <button class="mus" id="musBtn">🎵 Música: Sí</button>
   </div>
@@ -279,7 +286,7 @@ function draw(){
     cx.font=Math.round(c*.95)+'px serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(ISL[cfg.k].boss,ax,ay+c*.05)}
   for(let i=snake.length-1;i>=0;i--){const s=snake[i],px=s.x*c+c/2,py=s.y*c+c/2,r=i===0?c*.48:c*.42;
     cx.fillStyle='rgba(0,0,0,.15)';cx.beginPath();cx.arc(px,py+c*.08,r,0,7);cx.fill();
-    cx.fillStyle=i%2?'#f3a64f':'#d97b2b';cx.beginPath();cx.arc(px,py,r,0,7);cx.fill()}
+    cx.fillStyle='#f3a64f';cx.beginPath();cx.arc(px,py,r,0,7);cx.fill()}
   const h=snake[0],hx=h.x*c+c/2,hy=h.y*c+c/2,ox=-dir.y*c*.18,oy=dir.x*c*.18,fx=dir.x*c*.12,fy=dir.y*c*.12;
   for(const k of[1,-1]){cx.fillStyle='#fff';cx.beginPath();cx.arc(hx+ox*k+fx,hy+oy*k+fy,c*.13,0,7);cx.fill();
     cx.fillStyle='#222';cx.beginPath();cx.arc(hx+ox*k+fx*1.5,hy+oy*k+fy*1.5,c*.065,0,7);cx.fill()}
@@ -314,7 +321,7 @@ function step(){
   }
   draw();
 }
-function run(){clearInterval(timer);timer=setInterval(step,cfg.v)}
+function run(){clearInterval(timer);timer=setInterval(step,Math.round(cfg.v*SPD[spd]))}
 function show(em,t,p,b,alt){$('mEm').textContent=em;$('mt').textContent=t;$('mp').textContent=p;$('go').textContent=b;$('alt').textContent=alt||'';$('alt').hidden=!alt;$('msg').hidden=false}
 function play(){if(cfg.quick)cfg.v=460;setup();playing=true;paused=false;mode='play';$('pause').textContent='Pausa';$('pause2').textContent='⏸ Pausa';$('msg').hidden=true;draw();run()}
 function crash(){clearInterval(timer);playing=false;mode='retry';sfx('crash');
@@ -363,6 +370,11 @@ board.addEventListener('touchmove',e=>{if(!t0||!playing)return;const t=e.touches
   Math.abs(dx)>Math.abs(dy)?turn(Math.sign(dx),0):turn(0,Math.sign(dy));t0={clientX:t.clientX,clientY:t.clientY}},{passive:true});
 board.addEventListener('touchend',()=>{t0=null});
 // ---------- AJUSTES: controles y música ----------
+const SPD={lento:1.7,normal:1.3,rapido:1};let spd='normal';
+try{spd=localStorage.getItem('gv_spd')||'normal';if(!SPD[spd])spd='normal'}catch(e){}
+function applySpd(){document.querySelectorAll('#spdOpt button').forEach(b=>b.classList.toggle('on',b.dataset.s===spd));try{localStorage.setItem('gv_spd',spd)}catch(e){}}
+document.querySelectorAll('#spdOpt button').forEach(b=>b.onclick=()=>{spd=b.dataset.s;applySpd()});
+applySpd();
 let ctrl='pad',musOn=true;
 try{ctrl=localStorage.getItem('gv_ctrl')||'pad';musOn=localStorage.getItem('gv_mus')!=='0'}catch(e){}
 function applyCtrl(){
