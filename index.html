@@ -102,14 +102,17 @@ h1{font-size:30px;font-weight:900;margin:2px 0 10px;text-align:center;line-heigh
 <style>
 .top{display:flex;gap:10px;margin-bottom:10px;align-items:stretch}
 .top>div{flex:1;background:var(--card);border-radius:18px;padding:8px 12px;text-align:center;box-shadow:0 2px 0 rgba(0,0,0,.08)}
-.top b{display:block;font-size:24px;line-height:1.15;font-weight:900}
+.top b{display:block;font-size:22px;line-height:1.15;font-weight:900}
+#gameView{padding-top:10px}#gameView .top>div{padding:6px 10px}#gameView .top span{font-size:15px}#gameView .back{min-height:48px;padding:0 10px;font-size:16px}#gameView .top b{font-size:19px}
+#gameView.sw{--rest:250px}#gameView.pd{--rest:390px}
+#gameView .pad{margin-top:14px}#gameView .pad button{min-height:76px}#gameView .pbig{margin-top:14px}
 .top span{font-size:17px}
 .back{background:var(--card);color:var(--ink);border-radius:18px;padding:0 14px;font-size:17px;font-weight:800;min-height:56px;box-shadow:0 2px 0 rgba(0,0,0,.08)}
 .prog{display:flex;justify-content:center;gap:6px;margin-top:6px;flex-wrap:wrap;font-size:22px;line-height:1}
 .prog i{width:20px;height:20px;border-radius:50%;background:rgba(0,0,0,.12)}
 .prog i.on{background:#d8332f}
 .prog em{font-style:normal;opacity:.3}.prog em.on{opacity:1}
-.board{position:relative;aspect-ratio:1;border-radius:22px;overflow:hidden;box-shadow:0 6px 0 #4e8a35,0 10px 24px rgba(0,0,0,.18);touch-action:none}
+.board{position:relative;aspect-ratio:2/3;width:min(100%,calc((100dvh - var(--rest,250px)) * 2 / 3));margin:0 auto;border-radius:22px;overflow:hidden;box-shadow:0 6px 0 #4e8a35,0 10px 24px rgba(0,0,0,.18);touch-action:none}
 .board canvas{position:absolute;inset:0;width:100%;height:100%}
 .msg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(30,50,20,.7);color:#fff;text-align:center;padding:18px}
 .msg h2{margin:0;font-size:32px;font-weight:900;line-height:1.1}
@@ -148,7 +151,6 @@ h1{font-size:30px;font-weight:900;margin:2px 0 10px;text-align:center;line-heigh
     <button class="d" data-d="0,1" aria-label="Abajo">▼</button>
   </div>
   <button class="pbig" id="pause2">⏸ Pausa</button>
-  <p class="tip" id="tip"></p>
 </div>
 
 <script>
@@ -216,7 +218,7 @@ $('nextI').onclick=()=>{if(viewI<ISL.length-1&&unlocked>=(viewI+1)*PER){viewI++;
 $('playCur').onclick=()=>{if(unlocked>=TOTAL)return openStage(viewI*PER);const ci=Math.floor(unlocked/PER);if(ci!==viewI){viewI=ci;drawMap()}else openStage(unlocked)};
 
 // ---------- JUEGO ----------
-const N=10,cv=$('cv'),cx=cv.getContext('2d'),board=$('board');
+const COLS=8,ROWS=12,cv=$('cv'),cx=cv.getContext('2d'),board=$('board');
 let quick=false,qBest=0;try{qBest=+localStorage.getItem('gv_qbest')||0}catch(e){}
 let st,cfg,snake,dir,next,apple,rocks,animal,got,tick,timer=null,playing=false,paused=false,mode='';
 function conf(id){
@@ -233,8 +235,8 @@ function openStage(id){
   else show('🍎',I.n+' · Nivel '+(cfg.j+1),'Coma '+cfg.a+' manzanas.'+(cfg.r?' Cuidado con las piedritas.':''),'Empezar','Volver al mapa');
   mode='intro';
 }
-function toMap(){clearInterval(timer);playing=false;paused=false;$('gameView').hidden=true;if(quick)return goHome();$('homeView').hidden=true;$('mapView').hidden=false;drawMap();window.scrollTo(0,0)}
-function goHome(){clearInterval(timer);playing=false;paused=false;$('gameView').hidden=true;$('mapView').hidden=true;$('homeView').hidden=false;
+function toMap(){clearInterval(timer);playing=false;paused=false;resumeAudio();$('gameView').hidden=true;if(quick)return goHome();$('homeView').hidden=true;$('mapView').hidden=false;drawMap();window.scrollTo(0,0)}
+function goHome(){clearInterval(timer);playing=false;paused=false;resumeAudio();$('gameView').hidden=true;$('mapView').hidden=true;$('homeView').hidden=false;
   $('fastInfo').textContent='¿Hasta cuántas manzanas llega? Récord: '+qBest;
   $('advInfo').textContent=unlocked>=TOTAL?'¡Ya recorrió las '+ISL.length+' islas!':'Va en la '+ISL[Math.floor(unlocked/PER)].n+' ('+(Math.floor(unlocked/PER)+1)+' de '+ISL.length+')';window.scrollTo(0,0)}
 function openQuick(){
@@ -250,16 +252,16 @@ $('mapHome').onclick=goHome;
 $('toMap').onclick=toMap;
 
 const occ=(x,y)=>snake.some(s=>s.x===x&&s.y===y)||rocks.some(s=>s.x===x&&s.y===y)||(apple&&apple.x===x&&apple.y===y)||(animal&&animal.x===x&&animal.y===y);
-function rndFree(){let x,y,t=0;do{x=Math.floor(Math.random()*N);y=Math.floor(Math.random()*N)}while((occ(x,y)||Math.abs(y-5)<2&&x<7)&&t++<500);return{x,y}}
+function rndFree(){let x,y,t=0;do{x=Math.floor(Math.random()*COLS);y=Math.floor(Math.random()*ROWS)}while((occ(x,y)||Math.abs(y-8)<2&&x<6)&&t++<500);return{x,y}}
 function setup(){
-  snake=[{x:3,y:5},{x:2,y:5},{x:1,y:5}];dir={x:1,y:0};next=dir;got=0;tick=0;apple=null;animal=null;rocks=[];
-  let t=0;while(rocks.length<cfg.r&&t++<500){const x=1+Math.floor(Math.random()*(N-2)),y=1+Math.floor(Math.random()*(N-2));if(Math.abs(y-5)<2)continue;if(!occ(x,y))rocks.push({x,y})}
+  snake=[{x:3,y:8},{x:2,y:8},{x:1,y:8}];dir={x:1,y:0};next=dir;got=0;tick=0;apple=null;animal=null;rocks=[];
+  let t=0;while(rocks.length<cfg.r&&t++<500){const x=1+Math.floor(Math.random()*(COLS-2)),y=1+Math.floor(Math.random()*(ROWS-2));if(Math.abs(y-8)<2)continue;if(!occ(x,y))rocks.push({x,y})}
   if(cfg.boss)animal=rndFree();else apple=rndFree();
   ui();
 }
 function ui(){
   const I=ISL[cfg.k];
-  if(cfg.quick){$('gTitle').textContent='🍎 '+got;$('gNeed').textContent='Récord: '+Math.max(qBest,got);$('prog').innerHTML='';return}
+  $('gNeed').hidden=!cfg.quick;if(cfg.quick){$('gTitle').textContent='🍎 '+got;$('gNeed').textContent='Récord: '+Math.max(qBest,got);$('prog').innerHTML='';return}
   $('gTitle').textContent=cfg.boss?'¡Atrape a '+I.bn+'!':I.n+' · Nivel '+(cfg.j+1);
   $('gNeed').textContent=cfg.boss?'Alcáncelo '+cfg.a+' veces':'Coma '+cfg.a+' manzanas';
   $('prog').innerHTML=Array.from({length:cfg.a},(_,i)=>cfg.boss?'<em class="'+(i<got?'on':'')+'">'+I.boss+'</em>':'<i class="'+(i<got?'on':'')+'"></i>').join('');
@@ -269,8 +271,8 @@ const ro=new ResizeObserver(size);ro.observe(board);
 
 function draw(){
   if(!cfg||!cv.width)return;
-  const c=cv.width/N,g=ISL[cfg.k].g;
-  for(let y=0;y<N;y++)for(let x=0;x<N;x++){cx.fillStyle=g[(x+y)%2];cx.fillRect(x*c,y*c,c+1,c+1)}
+  const c=cv.width/COLS,g=ISL[cfg.k].g;
+  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){cx.fillStyle=g[(x+y)%2];cx.fillRect(x*c,y*c,c+1,c+1)}
   for(const r of rocks){const px=r.x*c+c/2,py=r.y*c+c/2;
     cx.fillStyle='rgba(0,0,0,.2)';cx.beginPath();cx.ellipse(px,py+c*.3,c*.4,c*.12,0,0,7);cx.fill();
     cx.fillStyle='#8a8378';cx.beginPath();cx.ellipse(px,py,c*.44,c*.36,0,0,7);cx.fill();
@@ -292,12 +294,12 @@ function draw(){
     cx.fillStyle='#222';cx.beginPath();cx.arc(hx+ox*k+fx*1.5,hy+oy*k+fy*1.5,c*.065,0,7);cx.fill()}
 }
 
-const td=(a,b)=>{const d=Math.abs(a-b);return Math.min(d,N-d)};
+const td=(a,b,n)=>{const d=Math.abs(a-b);return Math.min(d,n-d)};
 function moveAnimal(){
-  const h=snake[0],opts=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>({x:(animal.x+dx+N)%N,y:(animal.y+dy+N)%N})).filter(p=>!occ(p.x,p.y));
+  const h=snake[0],opts=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>({x:(animal.x+dx+COLS)%COLS,y:(animal.y+dy+ROWS)%ROWS})).filter(p=>!occ(p.x,p.y));
   if(!opts.length)return;
   let p;
-  if(Math.random()<.6){opts.sort((a,b)=>(td(b.x,h.x)+td(b.y,h.y))-(td(a.x,h.x)+td(a.y,h.y)));p=opts[0]}
+  if(Math.random()<.6){opts.sort((a,b)=>(td(b.x,h.x,COLS)+td(b.y,h.y,ROWS))-(td(a.x,h.x,COLS)+td(a.y,h.y,ROWS)));p=opts[0]}
   else p=opts[Math.floor(Math.random()*opts.length)];
   animal=p;
 }
@@ -308,7 +310,7 @@ function caught(){
   animal=null;animal=rndFree();
 }
 function step(){
-  dir=next;const x=(snake[0].x+dir.x+N)%N,y=(snake[0].y+dir.y+N)%N;
+  dir=next;const x=(snake[0].x+dir.x+COLS)%COLS,y=(snake[0].y+dir.y+ROWS)%ROWS;
   const eat=apple&&x===apple.x&&y===apple.y,body=eat?snake:snake.slice(0,-1);
   if(body.some(s=>s.x===x&&s.y===y)||rocks.some(s=>s.x===x&&s.y===y))return crash();
   snake.unshift({x,y});
@@ -354,8 +356,8 @@ function turn(dx,dy){
 }
 function togglePause(){
   if(!playing)return;paused=!paused;
-  if(paused){clearInterval(timer);$('pause').textContent='Seguir';$('pause2').textContent='▶ Seguir';show('☕','En pausa','Descanse un ratito.','Seguir',quick?'Volver al inicio':'Volver al mapa')}
-  else{$('pause').textContent='Pausa';$('pause2').textContent='⏸ Pausa';$('msg').hidden=true;run()}
+  if(paused){clearInterval(timer);muteAudio();$('pause').textContent='Seguir';$('pause2').textContent='▶ Seguir';show('☕','En pausa','Descanse un ratito.','Seguir',quick?'Volver al inicio':'Volver al mapa')}
+  else{resumeAudio();$('pause').textContent='Pausa';$('pause2').textContent='⏸ Pausa';$('msg').hidden=true;run()}
 }
 $('pause').onclick=togglePause;$('pause2').onclick=togglePause;
 document.querySelectorAll('.pad [data-d]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();const[a,c]=b.dataset.d.split(',').map(Number);turn(a,c)}));
@@ -380,7 +382,7 @@ try{ctrl=localStorage.getItem('gv_ctrl')||'pad';musOn=localStorage.getItem('gv_m
 function applyCtrl(){
   document.querySelectorAll('#ctrlOpt button').forEach(b=>b.classList.toggle('on',b.dataset.c===ctrl));
   document.querySelector('.pad').hidden=ctrl==='swipe';$('pause2').hidden=ctrl!=='swipe';
-  $('tip').innerHTML=(ctrl==='swipe'?'Deslice el dedo sobre el pasto hacia donde quiera que vaya el gusanito.':'También puede deslizar el dedo sobre el pasto.')+'<br>Si choca, repite el mismo nivel; no pierde lo avanzado.';
+  $('gameView').classList.toggle('sw',ctrl==='swipe');$('gameView').classList.toggle('pd',ctrl!=='swipe');
   try{localStorage.setItem('gv_ctrl',ctrl)}catch(e){}
 }
 document.querySelectorAll('#ctrlOpt button').forEach(b=>b.onclick=()=>{ctrl=b.dataset.c;applyCtrl();startAudio()});
@@ -400,7 +402,7 @@ function tone(f,t,d,type,vol,dest){
 function startAudio(){
   try{
     if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;ac=new C();master=ac.createGain();master.connect(ac.destination);musGain=ac.createGain();musGain.connect(master)}
-    if(ac.state==='suspended')ac.resume();
+    if(ac.state==='suspended'&&!paused&&!document.hidden)ac.resume();
     musGain.gain.value=musOn?1:0;
     if(!mTimer){nextT=ac.currentTime+.1;let barT=nextT;mTimer=setInterval(()=>{
       while(nextT<ac.currentTime+.4){const[n,b]=MEL[mi];if(n)tone(hz(n),nextT,b*BEAT*.9,'triangle',.07,musGain);nextT+=b*BEAT;mi=(mi+1)%MEL.length}
@@ -425,7 +427,15 @@ $('musG').onclick=()=>setMus(!musOn);
 setMus(musOn);
 goHome();
 // la música arranca con el primer toque (los celulares no dejan sonar antes)
-document.addEventListener('pointerdown',()=>{if(musOn)startAudio()},{once:false,passive:true});
+document.addEventListener('pointerdown',()=>{if(musOn&&!paused)startAudio()},{passive:true});
+function muteAudio(){try{if(ac&&ac.state==='running')ac.suspend()}catch(e){}}
+function resumeAudio(){try{if(ac&&musOn&&!document.hidden)ac.resume()}catch(e){}}
+// al salir del aplicativo: pausa el juego y apaga el sonido
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){if(playing&&!paused)togglePause();muteAudio()}
+  else if(!paused)resumeAudio();
+});
+window.addEventListener('pagehide',muteAudio);
 drawMap();
 }
 </script>
